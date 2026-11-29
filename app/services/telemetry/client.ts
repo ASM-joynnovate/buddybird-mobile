@@ -53,6 +53,15 @@ Sentry.init({
 			};
 		}
 
+		// 호출 위치가 같은 오류도 코드별 이슈로 분리
+		if (
+			hint.originalException instanceof Error &&
+			'code' in hint.originalException &&
+			typeof hint.originalException.code === 'string'
+		) {
+			return { ...event, fingerprint: ['{{ default }}', hint.originalException.code] };
+		}
+
 		return event;
 	},
 });
@@ -250,17 +259,21 @@ export const trackScreen = (name: string, screenClass = name) => {
 /** 오류 보고 함수 */
 export const reportError = (error: unknown, scope: string, isFatal?: boolean) => {
 	const reportedError = error instanceof Error ? error : new Error('UnknownError');
+	const errorCode =
+		'code' in reportedError && typeof reportedError.code === 'string' ? reportedError.code : undefined;
 	const attributes = {
 		scope,
 		...(currentScreen ? { screen_name: currentScreen } : {}),
 		...(isFatal === undefined ? {} : { is_fatal: String(isFatal) }),
 	};
+	// 코드가 없으면 이전 오류 코드 삭제
+	const crashlyticsAttributes = { ...attributes, error_code: errorCode ?? '' };
 
 	void sendTelemetrySafely(() =>
-		setAttributes(getCrashlytics(), attributes).then(() => recordError(getCrashlytics(), reportedError)),
+		setAttributes(getCrashlytics(), crashlyticsAttributes).then(() => recordError(getCrashlytics(), reportedError)),
 	);
 
-	Sentry.captureException(reportedError, { tags: attributes });
+	Sentry.captureException(reportedError, { tags: errorCode ? { ...attributes, error_code: errorCode } : attributes });
 
 	track('app_error', { error_code: reportedError.name, screen_name: currentScreen });
 };
