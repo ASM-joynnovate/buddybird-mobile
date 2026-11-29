@@ -47,9 +47,14 @@ const WordPicker = () => {
 				style={styles.listContainer}
 				contentContainerStyle={styles.wordsRow}
 			>
-				{wordsWithRecordings.map((word) => (
+				{wordsWithRecordings.map((word, index) => (
 					<View key={word.id} style={styles.wordContainer}>
-						<WordChoice word={word} selected={word.id === selectedWord?.id} onSelect={setSelectedWordId} />
+						<WordChoice
+							word={word}
+							index={index}
+							selected={word.id === selectedWord?.id}
+							onSelect={setSelectedWordId}
+						/>
 					</View>
 				))}
 			</ScrollView>
