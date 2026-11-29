@@ -52,7 +52,7 @@ private class FrameTexture {
   private val listenerThread = HandlerThread("frame-capture-mask").apply { start() }
   private val frameAvailable = Semaphore(0)
 
-  // EGL context가 현재 스레드에 연결된 뒤 생성
+  // EGL context 연결 뒤 생성
   val textureId = GlUtil.generateTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES)
   val matrix = FloatArray(16)
   private val surfaceTexture = SurfaceTexture(textureId).apply {
@@ -60,7 +60,7 @@ private class FrameTexture {
   }
   val surface = Surface(surfaceTexture)
 
-  /** 디코더가 렌더링한 프레임을 texture로 가져오는 함수 */
+  /** 디코딩 프레임을 texture로 가져오는 함수 */
   fun awaitFrame() {
     check(frameAvailable.tryAcquire(DECODED_FRAME_WAIT_MS, TimeUnit.MILLISECONDS)) { "Decoded frame timed out" }
 
@@ -77,9 +77,9 @@ private class FrameTexture {
   }
 }
 
-/** 가린 영상을 MP4로 쓰는 인코더 */
+/** 가린 영상을 MP4로 저장하는 인코더 */
 private class MaskedClipWriter(output: File, width: Int, height: Int, bitrate: Int, frameRate: Int) {
-  // 인코더 생성 실패 시 해제할 수 있게 muxer를 먼저 생성
+  // 인코더보다 muxer를 먼저 생성
   private val muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
   private val codec: MediaCodec = try {
     MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
@@ -160,7 +160,7 @@ private class MaskedClipWriter(output: File, width: Int, height: Int, bitrate: I
 
 /** 저장한 영상의 사람을 검정으로 가리는 객체 */
 object ClipMasker {
-  /** input 영상의 사람을 가려 output에 저장하는 함수 */
+  /** 영상의 사람을 가려 저장하는 함수 */
   fun mask(
     input: File,
     output: File,
@@ -240,7 +240,7 @@ object ClipMasker {
         decode(input, texture.surface, isCancelled, { timeUs -> timeUs >= nextUs }) { timeUs ->
           texture.awaitFrame()
 
-          // 모델 입력과 같게 늘려 그림
+          // 모델 입력 크기에 맞춰 렌더링
           drawer.drawOes(
             texture.textureId,
             texture.matrix,
@@ -267,7 +267,7 @@ object ClipMasker {
           val lastFrame = personFrames.lastOrNull()
           val lastBrightness = detectedBrightness
 
-          // 마지막 검출 이후 화면이 그대로면 검출 결과를 재사용
+          // 화면 변화가 없으면 검출 결과 재사용
           if (lastFrame != null && lastBrightness != null && !hasChanged(lastBrightness, brightness)) {
             personFrames += PersonFrame(timeUs, lastFrame.boxes)
           } else {
@@ -313,7 +313,7 @@ object ClipMasker {
     return FloatArray(sums.size) { sums[it] / counts[it] }
   }
 
-  /** 밝기가 바뀐 칸 확인 함수 */
+  /** 밝기가 변경된 칸 확인 함수 */
   private fun hasChanged(previous: FloatArray, current: FloatArray): Boolean {
     return previous.indices.any { abs(previous[it] - current[it]) >= CHANGE_THRESHOLD }
   }
@@ -348,7 +348,7 @@ object ClipMasker {
     }
   }
 
-  /** 앞뒤 검출 결과를 합쳐 가린 영상을 쓰는 함수 */
+  /** 앞뒤 검출 결과를 합쳐 가린 영상을 저장하는 함수 */
   private fun writeMasked(
     input: File,
     output: File,
@@ -401,7 +401,7 @@ object ClipMasker {
     }
   }
 
-  /** 사람 영역을 검정으로 칠하는 함수 */
+  /** 사람 영역을 검정으로 채우는 함수 */
   private fun blackOut(boxes: List<RectF>, height: Int) {
     if (boxes.isEmpty()) {
       return
@@ -431,7 +431,7 @@ object ClipMasker {
     }
   }
 
-  /** 영상을 처음부터 끝까지 Surface로 디코딩하는 함수 */
+  /** 영상 전체를 Surface로 디코딩하는 함수 */
   private fun decode(
     input: File,
     surface: Surface,
@@ -462,7 +462,7 @@ object ClipMasker {
     }
   }
 
-  /** 디코더에 압축 프레임을 넣고 필요한 프레임만 그리는 함수 */
+  /** 필요한 프레임만 렌더링하는 함수 */
   private fun decodeFrames(
     extractor: MediaExtractor,
     decoder: MediaCodec,

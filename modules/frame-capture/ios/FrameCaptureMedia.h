@@ -1,7 +1,6 @@
 #import <AVFoundation/AVFoundation.h>
 #import <CoreVideo/CoreVideo.h>
 #import <Foundation/Foundation.h>
-#import <UIKit/UIKit.h>
 
 #import "FrameCaptureCamera.h"
 
@@ -19,8 +18,6 @@ FOUNDATION_EXPORT const float FrameCaptureMaxBrightness;
 FOUNDATION_EXPORT NSError *FrameCaptureError(FrameCaptureErrorCode code, NSString *message);
 /// video range 밝기의 0~255 변환 함수
 FOUNDATION_EXPORT double FrameCaptureVideoRangeBrightness(double luma);
-/// 방향을 바로잡은 이미지 생성 함수
-FOUNDATION_EXPORT UIImage *_Nullable FrameCaptureUprightImage(CVPixelBufferRef pixelBuffer, NSInteger rotation);
 /// 검출 모델 생성 함수
 FOUNDATION_EXPORT MPPObjectDetector *_Nullable FrameCaptureCreateDetector(NSString *modelName,
                                                                           NSString *category,

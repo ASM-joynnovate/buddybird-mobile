@@ -3,7 +3,9 @@
 #import "FrameCapturePersonMasker.h"
 
 #import <AVFoundation/AVFoundation.h>
+#import <MediaPipeTasksVision/MediaPipeTasksVision.h>
 
+static const size_t kBytesPerPixel = 4;
 static const size_t kChangeGridLong = 16;
 static const size_t kChangeGridShort = 9;
 static const size_t kChangeSamplesPerSide = 160;
@@ -20,7 +22,7 @@ static const float kChangeThreshold = 10;
 
 @implementation FrameCaptureClipMasker
 
-/// input 영상의 사람을 가려 output에 저장하는 메서드
+/// 영상의 사람을 가려 저장하는 메서드
 + (NSError *)maskClipAtURL:(NSURL *)input
                      toURL:(NSURL *)output
                   rotation:(NSInteger)rotation
@@ -108,9 +110,10 @@ static const float kChangeThreshold = 10;
   return track;
 }
 
-/// 영상 프레임을 차례로 읽어 넘기는 메서드
+/// 영상 프레임을 차례로 전달하는 메서드
 + (NSError *)readTrack:(AVAssetTrack *)track
                  asset:(AVAsset *)asset
+           pixelFormat:(OSType)pixelFormat
            isCancelled:(BOOL (^)(void))isCancelled
           frameHandler:(NSError * (^)(CMSampleBufferRef sample))frameHandler {
   NSError *error = nil;
@@ -120,8 +123,7 @@ static const float kChangeThreshold = 10;
     return error ?: [self errorWithMessage:@"Video clip reading failed"];
   }
 
-  NSDictionary *outputSettings =
-      @{(id)kCVPixelBufferPixelFormatTypeKey : @(kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)};
+  NSDictionary *outputSettings = @{(id)kCVPixelBufferPixelFormatTypeKey : @(pixelFormat)};
   AVAssetReaderTrackOutput *output = [AVAssetReaderTrackOutput assetReaderTrackOutputWithTrack:track
                                                                                 outputSettings:outputSettings];
 
@@ -182,7 +184,7 @@ static const float kChangeThreshold = 10;
     FrameCapturePersonFrame *lastFrame = personFrames.lastObject;
     FrameCapturePersonFrame *frame = [[FrameCapturePersonFrame alloc] init];
 
-    // 마지막 검출 이후 화면이 그대로면 검출 결과를 재사용
+    // 화면 변화가 없으면 검출 결과 재사용
     if (lastFrame != nil && ![self hasBrightness:brightness changedFrom:detectedBrightness]) {
       frame.boxes = lastFrame.boxes;
     } else {
@@ -207,7 +209,12 @@ static const float kChangeThreshold = 10;
     return nil;
   };
 
-  NSError *readError = [self readTrack:track asset:asset isCancelled:isCancelled frameHandler:detectFrame];
+  // MediaPipe 입력용 BGRA로 디코딩
+  NSError *readError = [self readTrack:track
+                                 asset:asset
+                           pixelFormat:kCVPixelFormatType_32BGRA
+                           isCancelled:isCancelled
+                          frameHandler:detectFrame];
 
   if (readError != nil) {
     if (error != NULL) {
@@ -226,17 +233,17 @@ static const float kChangeThreshold = 10;
     return nil;
   }
 
-  const uint8_t *luma = CVPixelBufferGetBaseAddressOfPlane(pixelBuffer, 0);
+  const uint8_t *pixels = CVPixelBufferGetBaseAddress(pixelBuffer);
 
-  if (luma == NULL) {
+  if (pixels == NULL) {
     CVPixelBufferUnlockBaseAddress(pixelBuffer, kCVPixelBufferLock_ReadOnly);
 
     return nil;
   }
 
-  size_t width = CVPixelBufferGetWidthOfPlane(pixelBuffer, 0);
-  size_t height = CVPixelBufferGetHeightOfPlane(pixelBuffer, 0);
-  size_t bytesPerRow = CVPixelBufferGetBytesPerRowOfPlane(pixelBuffer, 0);
+  size_t width = CVPixelBufferGetWidth(pixelBuffer);
+  size_t height = CVPixelBufferGetHeight(pixelBuffer);
+  size_t bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer);
   BOOL isLandscape = width >= height;
   size_t columns = isLandscape ? kChangeGridLong : kChangeGridShort;
   size_t rows = isLandscape ? kChangeGridShort : kChangeGridLong;
@@ -252,8 +259,10 @@ static const float kChangeThreshold = 10;
 
     for (size_t x = 0; x < width; x += stepX) {
       size_t cell = rowCell + x * columns / width;
+      const uint8_t *pixel = pixels + y * bytesPerRow + x * kBytesPerPixel;
 
-      sums[cell] += luma[y * bytesPerRow + x];
+      // BGRA 순서의 BT.601 밝기 변환식
+      sums[cell] += 0.299 * pixel[2] + 0.587 * pixel[1] + 0.114 * pixel[0];
       counts[cell]++;
     }
   }
@@ -261,7 +270,7 @@ static const float kChangeThreshold = 10;
   CVPixelBufferUnlockBaseAddress(pixelBuffer, kCVPixelBufferLock_ReadOnly);
 
   for (size_t cell = 0; cell < cellCount; cell++) {
-    cellBrightness[cell] = FrameCaptureVideoRangeBrightness(sums[cell] / counts[cell]);
+    cellBrightness[cell] = sums[cell] / counts[cell];
   }
 
   free(sums);
@@ -270,9 +279,9 @@ static const float kChangeThreshold = 10;
   return [NSData dataWithBytesNoCopy:cellBrightness length:cellCount * sizeof(float) freeWhenDone:YES];
 }
 
-/// 밝기가 바뀐 칸 확인 메서드
+/// 밝기가 변경된 칸 확인 메서드
 + (BOOL)hasBrightness:(NSData *)brightness changedFrom:(NSData *)previous {
-  // 비교할 수 없으면 바뀐 것으로 처리
+  // 비교할 수 없으면 변경된 것으로 처리
   if (brightness == nil || previous == nil || brightness.length != previous.length) {
     return YES;
   }
@@ -294,57 +303,33 @@ static const float kChangeThreshold = 10;
                                          rotation:(NSInteger)rotation
                                    scoreThreshold:(float)scoreThreshold
                                             error:(NSError **)error {
-  UIImage *frameImage = FrameCaptureUprightImage(pixelBuffer, rotation);
+  // 회전 전 프레임 좌표로 반환
+  MPPImage *frameImage = [[MPPImage alloc] initWithPixelBuffer:pixelBuffer
+                                                   orientation:[self imageOrientationForRotation:rotation]
+                                                         error:error];
 
   if (frameImage == nil) {
-    if (error != NULL) {
-      *error = [self errorWithMessage:@"Video frame conversion failed"];
-    }
-
     return nil;
   }
 
-  NSArray<NSValue *> *uprightBoxes = [FrameCapturePersonMasker detectPeopleInImage:frameImage
-                                                                    scoreThreshold:scoreThreshold
-                                                                             error:error];
-
-  if (uprightBoxes == nil) {
-    return nil;
-  }
-
-  CGFloat width = CVPixelBufferGetWidth(pixelBuffer);
-  CGFloat height = CVPixelBufferGetHeight(pixelBuffer);
-  NSMutableArray<NSValue *> *boxes = [NSMutableArray arrayWithCapacity:uprightBoxes.count];
-
-  for (NSValue *uprightBox in uprightBoxes) {
-    CGRect box = [self frameBox:uprightBox.CGRectValue rotation:rotation width:width height:height];
-
-    [boxes addObject:[NSValue valueWithCGRect:box]];
-  }
-
-  return boxes;
+  return [FrameCapturePersonMasker detectPeopleInImage:frameImage scoreThreshold:scoreThreshold error:error];
 }
 
-/// 회전 전 프레임 좌표 변환 메서드
-+ (CGRect)frameBox:(CGRect)box rotation:(NSInteger)rotation width:(CGFloat)width height:(CGFloat)height {
-  CGFloat x = box.origin.x;
-  CGFloat y = box.origin.y;
-  CGFloat boxWidth = box.size.width;
-  CGFloat boxHeight = box.size.height;
-
+/// 회전 각도의 이미지 방향 반환
++ (UIImageOrientation)imageOrientationForRotation:(NSInteger)rotation {
   if (rotation == 90) {
-    return CGRectMake(y, height - x - boxWidth, boxHeight, boxWidth);
+    return UIImageOrientationRight;
   }
 
   if (rotation == 180) {
-    return CGRectMake(width - x - boxWidth, height - y - boxHeight, boxWidth, boxHeight);
+    return UIImageOrientationDown;
   }
 
   if (rotation == 270) {
-    return CGRectMake(width - y - boxHeight, x, boxHeight, boxWidth);
+    return UIImageOrientationLeft;
   }
 
-  return box;
+  return UIImageOrientationUp;
 }
 
 /// 앞뒤 검출 결과를 합친 영역 목록 반환
@@ -369,7 +354,7 @@ static const float kChangeThreshold = 10;
   return boxes;
 }
 
-/// 사람 영역을 가린 영상을 쓰는 메서드
+/// 사람 영역을 가린 영상을 저장하는 메서드
 + (NSError *)writeTrack:(AVAssetTrack *)track
                   asset:(AVAsset *)asset
                   toURL:(NSURL *)url
@@ -419,7 +404,11 @@ static const float kChangeThreshold = 10;
                           settings:settings];
   };
 
-  NSError *error = [self readTrack:track asset:asset isCancelled:isCancelled frameHandler:writeFrame];
+  NSError *error = [self readTrack:track
+                             asset:asset
+                       pixelFormat:kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+                       isCancelled:isCancelled
+                      frameHandler:writeFrame];
 
   if (error == nil && writer == nil) {
     error = [self errorWithMessage:@"Video clip has no frames"];
@@ -438,7 +427,7 @@ static const float kChangeThreshold = 10;
   return nil;
 }
 
-/// 가린 영상을 쓸 인코더 생성 메서드
+/// 가린 영상을 저장할 인코더 생성 메서드
 + (AVAssetWriterInputPixelBufferAdaptor *)startWritingToURL:(NSURL *)url
                                                        size:(CGSize)size
                                                    rotation:(NSInteger)rotation

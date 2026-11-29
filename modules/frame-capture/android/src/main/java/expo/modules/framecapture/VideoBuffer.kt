@@ -334,7 +334,7 @@ object VideoBuffer {
         maskedFile.delete()
         promise.reject(e.errorCode, e.message, e)
       } catch (e: Throwable) {
-        // 메모리 부족 같은 Error도 JS에 전달
+        // 메모리 부족 등 Error도 JS에 전달
         maskedFile.delete()
         promise.reject("ERR_VIDEO_CLIP", e.message, e)
       } finally {

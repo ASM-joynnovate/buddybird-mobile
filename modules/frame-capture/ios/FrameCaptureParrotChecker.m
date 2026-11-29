@@ -3,6 +3,7 @@
 #import "FrameCaptureMedia.h"
 #import "FrameCapturePersonMasker.h"
 
+#import <CoreImage/CoreImage.h>
 #import <MediaPipeTasksVision/MediaPipeTasksVision.h>
 #import <UIKit/UIKit.h>
 #import <stdatomic.h>
@@ -148,6 +149,7 @@ static const double kFrameWaitMs = 5000;
 
 static dispatch_queue_t sQueue = nil;
 static NSString *sDirectory = nil;
+static CIContext *sContext = nil;
 static MPPObjectDetector *sDetector = nil;
 static FrameCaptureParrotCheck *sCheck = nil;
 static atomic_bool sChecking = false;
@@ -159,6 +161,7 @@ static atomic_bool sFrameBusy = false;
 + (void)initialize {
   if (self == [FrameCaptureParrotChecker class]) {
     sQueue = dispatch_queue_create("frame-capture.parrot", DISPATCH_QUEUE_SERIAL);
+    sContext = [CIContext contextWithOptions:nil];
   }
 }
 
@@ -322,9 +325,12 @@ static atomic_bool sFrameBusy = false;
   };
 
   // 앵무새 검출 후 저장 전에 사람 영역을 가림
-  NSArray<NSValue *> *personBoxes = [FrameCapturePersonMasker detectPeopleInImage:photo
-                                                                   scoreThreshold:check.personMask.scoreThreshold
-                                                                            error:&error];
+  MPPImage *personImage = [[MPPImage alloc] initWithUIImage:photo error:&error];
+  NSArray<NSValue *> *personBoxes =
+      personImage == nil ? nil
+                         : [FrameCapturePersonMasker detectPeopleInImage:personImage
+                                                          scoreThreshold:check.personMask.scoreThreshold
+                                                                   error:&error];
 
   // 가림 실패를 다른 확인 오류와 구분해 보고
   if (personBoxes == nil) {
@@ -371,9 +377,28 @@ static atomic_bool sFrameBusy = false;
     return nil;
   }
 
-  UIImage *photo = FrameCaptureUprightImage(pixelBuffer, check.rotation);
+  CGImagePropertyOrientation orientation = kCGImagePropertyOrientationUp;
+
+  if (check.rotation == 90) {
+    orientation = kCGImagePropertyOrientationRight;
+  } else if (check.rotation == 180) {
+    orientation = kCGImagePropertyOrientationDown;
+  } else if (check.rotation == 270) {
+    orientation = kCGImagePropertyOrientationLeft;
+  }
+
+  CIImage *image = [[CIImage imageWithCVPixelBuffer:pixelBuffer] imageByApplyingCGOrientation:orientation];
+  CGImageRef renderedImage = [sContext createCGImage:image fromRect:image.extent];
 
   CVPixelBufferRelease(pixelBuffer);
+
+  if (renderedImage == NULL) {
+    return nil;
+  }
+
+  UIImage *photo = [UIImage imageWithCGImage:renderedImage];
+
+  CGImageRelease(renderedImage);
 
   return photo;
 }

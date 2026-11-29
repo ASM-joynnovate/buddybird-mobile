@@ -43,7 +43,7 @@ NSString *const FrameCaptureErrorDomain = @"FrameCapture";
 
 /// 이전 실행에서 남은 파일 삭제 메서드
 + (void)removeLeftoverFilesInDirectory:(NSString *)directory {
-  // JS를 다시 불러와도 프로세스당 한 번만 정리
+  // JS를 다시 불러와도 프로세스당 한 번만 삭제
   static dispatch_once_t cleanOnce;
 
   dispatch_once(&cleanOnce, ^{

@@ -19,7 +19,7 @@ private const val PERSON_CATEGORY = "person"
 class PersonMaskSettings : Record {
   @Field @Required val scoreThreshold: Double = 0.0
 
-  /** 사방으로 넓힐 박스 크기 비율 */
+  /** 사방으로 확장할 박스 크기 비율 */
   @Field @Required val margin: Double = 0.0
 
   @Field @Required val intervalMs: Double = 0.0
@@ -52,7 +52,7 @@ object PersonMasker {
     }
   }
 
-  /** 사람 영역을 검정으로 칠한 사진 반환 함수 */
+  /** 사람 영역을 검정으로 채운 사진 반환 함수 */
   fun maskedPhoto(photo: Bitmap, boxes: List<RectF>, margin: Float): Bitmap {
     if (boxes.isEmpty()) {
       return photo
@@ -68,7 +68,7 @@ object PersonMasker {
     return masked
   }
 
-  /** 사방으로 margin 비율만큼 넓힌 영역 반환 함수 */
+  /** margin 비율만큼 확장한 영역 반환 함수 */
   fun expandedBox(box: RectF, margin: Float, width: Int, height: Int): RectF {
     val dx = box.width() * margin
     val dy = box.height() * margin
@@ -88,7 +88,7 @@ object PersonMasker {
         return it
       }
 
-      // 기준 점수가 바뀌면 다시 생성
+      // 기준 점수 변경 시 다시 생성
       it.close()
       detector = null
     }

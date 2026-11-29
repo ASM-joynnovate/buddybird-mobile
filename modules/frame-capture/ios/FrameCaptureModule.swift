@@ -45,7 +45,7 @@ public class FrameCaptureModule: Module {
     OnCreate {
       let directory = (NSTemporaryDirectory() as NSString).appendingPathComponent("frame-capture")
 
-      // 이전 실행에서 남은 사진과 가리기 전 영상 삭제
+      // 이전 실행에서 남은 파일 삭제
       FrameCaptureCamera.removeLeftoverFiles(directory: directory)
       FrameCaptureCamera.registerProcessor(name: processorName, directory: directory)
     }

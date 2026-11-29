@@ -15,14 +15,14 @@ export interface ParrotCheckResult {
 
 export interface PersonMaskSettings {
 	scoreThreshold: number;
-	/** 사방으로 넓힐 박스 크기 비율 */
+	/** 사방으로 확장할 박스 크기 비율 */
 	margin: number;
 	intervalMs: number;
 	mergeMs: number;
 }
 
 interface FrameCaptureNative {
-	/** 프레임을 수신하지 못하면 null, 사람 영역을 가리지 못하면 reject */
+	/** 프레임을 수신하지 못하면 null */
 	checkParrot: (
 		nightCorrectionEnabled: boolean,
 		nightStartBrightness: number,
@@ -41,7 +41,7 @@ interface FrameCaptureNative {
 		personMask: PersonMaskSettings,
 	) => void;
 	stopVideoBuffer: () => void;
-	/** 저장하기 전에 취소하면 null, 사람 영역을 가리지 못하면 reject */
+	/** 저장하기 전에 취소하면 null */
 	saveVideoClip: (afterMs: number) => Promise<string | null>;
 	discardVideoClip: () => void;
 }

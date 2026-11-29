@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 const val PROCESSOR_NAME = "frameCapture"
 
-// JS를 다시 불러와도 프로세스당 한 번만 정리
+// JS를 다시 불러와도 프로세스당 한 번만 삭제
 private val outputCleaned = AtomicBoolean(false)
 
 /** 카메라 프레임을 모듈로 전달하는 클래스 */
@@ -37,7 +37,7 @@ class FrameCaptureModule : Module() {
       val context = requireNotNull(appContext.reactContext) { "React context is not ready" }
       val outputDir = File(context.cacheDir, "frame-capture").apply { mkdirs() }
 
-      // 이전 실행에서 남은 사진과 가리기 전 영상 삭제
+      // 이전 실행에서 남은 파일 삭제
       if (outputCleaned.compareAndSet(false, true)) {
         outputDir.listFiles()?.forEach { it.delete() }
       }

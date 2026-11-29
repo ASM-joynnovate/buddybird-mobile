@@ -4,6 +4,7 @@
 #import "FrameCaptureMedia.h"
 
 #import <AVFoundation/AVFoundation.h>
+#import <UIKit/UIKit.h>
 #import <VideoToolbox/VideoToolbox.h>
 #import <stdatomic.h>
 
@@ -341,10 +342,33 @@ static void FrameCaptureDidEncode(void *refCon, void *frameRefCon, OSStatus stat
   NSString *maskedFileName = [NSString stringWithFormat:@"clip-%lld.mp4", savedAt];
   NSURL *url = [NSURL fileURLWithPath:[sDirectory stringByAppendingPathComponent:fileName]];
   NSURL *maskedURL = [NSURL fileURLWithPath:[sDirectory stringByAppendingPathComponent:maskedFileName]];
+  // main 스레드에서만 사용
+  __block UIBackgroundTaskIdentifier backgroundTask = UIBackgroundTaskInvalid;
+  void (^endBackgroundTask)(void) = ^{
+    if (backgroundTask != UIBackgroundTaskInvalid) {
+      [[UIApplication sharedApplication] endBackgroundTask:backgroundTask];
+      backgroundTask = UIBackgroundTaskInvalid;
+    }
+  };
+
+  // background 전환 뒤에도 저장 유지
+  dispatch_async(dispatch_get_main_queue(), ^{
+    backgroundTask = [[UIApplication sharedApplication] beginBackgroundTaskWithName:@"frame-capture-clip"
+                                                                  expirationHandler:^{
+                                                                    // 허용 시간이 끝나면 저장 취소
+                                                                    cancellation.cancelled = YES;
+                                                                    endBackgroundTask();
+                                                                  }];
+  });
+
+  void (^finishClip)(NSString *, NSError *) = ^(NSString *uri, NSError *error) {
+    dispatch_async(dispatch_get_main_queue(), endBackgroundTask);
+    completion(uri, error);
+  };
 
   dispatch_async(sWriterQueue, ^{
     if (isCancelled()) {
-      completion(nil, nil);
+      finishClip(nil, nil);
 
       return;
     }
@@ -366,7 +390,7 @@ static void FrameCaptureDidEncode(void *refCon, void *frameRefCon, OSStatus stat
     [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
 
     if (error == nil && maskError == nil) {
-      completion(maskedURL.absoluteString, nil);
+      finishClip(maskedURL.absoluteString, nil);
 
       return;
     }
@@ -376,13 +400,13 @@ static void FrameCaptureDidEncode(void *refCon, void *frameRefCon, OSStatus stat
     // 취소로 멈춘 영상은 오류로 보고하지 않음
     if ([maskError.domain isEqualToString:FrameCaptureErrorDomain] &&
         maskError.code == FrameCaptureErrorCodeClipCancelled) {
-      completion(nil, nil);
+      finishClip(nil, nil);
 
       return;
     }
 
     // 가림 실패를 다른 저장 오류와 구분해 보고
-    completion(nil, error ?: maskError);
+    finishClip(nil, error ?: maskError);
   });
 }
 

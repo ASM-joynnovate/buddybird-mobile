@@ -33,14 +33,13 @@ static float sDetectorScoreThreshold = 0;
 
 @implementation FrameCapturePersonMasker
 
-/// 사진 속 사람 영역 목록 반환
-+ (NSArray<NSValue *> *)detectPeopleInImage:(UIImage *)image
+/// 이미지 속 사람 영역 목록 반환
++ (NSArray<NSValue *> *)detectPeopleInImage:(MPPImage *)image
                               scoreThreshold:(float)scoreThreshold
                                        error:(NSError **)error {
   @synchronized(self) {
     MPPObjectDetector *detector = [self loadDetectorWithScoreThreshold:scoreThreshold error:error];
-    MPPImage *detectorImage = detector == nil ? nil : [[MPPImage alloc] initWithUIImage:image error:error];
-    MPPObjectDetectorResult *result = detectorImage == nil ? nil : [detector detectImage:detectorImage error:error];
+    MPPObjectDetectorResult *result = detector == nil ? nil : [detector detectImage:image error:error];
 
     if (result == nil) {
       return nil;
@@ -56,7 +55,7 @@ static float sDetectorScoreThreshold = 0;
   }
 }
 
-/// 사람 영역을 검정으로 칠한 사진 반환
+/// 사람 영역을 검정으로 채운 사진 반환
 + (UIImage *)maskedImage:(UIImage *)image boxes:(NSArray<NSValue *> *)boxes margin:(CGFloat)margin {
   if (boxes.count == 0) {
     return image;
@@ -79,14 +78,14 @@ static float sDetectorScoreThreshold = 0;
   }];
 }
 
-/// 사방으로 margin 비율만큼 넓힌 영역 반환
+/// margin 비율만큼 확장한 영역 반환
 + (CGRect)expandedBox:(CGRect)box margin:(CGFloat)margin size:(CGSize)size {
   CGRect expanded = CGRectInset(box, -box.size.width * margin, -box.size.height * margin);
 
   return CGRectIntersection(expanded, CGRectMake(0, 0, size.width, size.height));
 }
 
-/// NV12 프레임의 사람 영역을 검정으로 칠하는 메서드
+/// NV12 프레임의 사람 영역을 검정으로 채우는 메서드
 + (BOOL)blackOutPixelBuffer:(CVPixelBufferRef)pixelBuffer boxes:(NSArray<NSValue *> *)boxes {
   if (CVPixelBufferGetPixelFormatType(pixelBuffer) != kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange) {
     return NO;

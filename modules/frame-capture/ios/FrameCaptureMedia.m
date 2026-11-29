@@ -1,6 +1,5 @@
 #import "FrameCaptureMedia.h"
 
-#import <CoreImage/CoreImage.h>
 #import <MediaPipeTasksVision/MediaPipeTasksVision.h>
 
 static NSString *const kModelExtension = @"tflite";
@@ -12,19 +11,6 @@ const uint8_t FrameCaptureChromaCenter = 128;
 const float FrameCaptureLumaRange = 219;
 const float FrameCaptureMaxBrightness = 255;
 
-/// 렌더링 context 반환 함수
-static CIContext *FrameCaptureImageContext(void) {
-  static CIContext *context = nil;
-  static dispatch_once_t createOnce;
-
-  dispatch_once(&createOnce, ^{
-    // background에서는 GPU 렌더링이 막히므로 CPU로 변환
-    context = [CIContext contextWithOptions:@{kCIContextUseSoftwareRenderer : @YES}];
-  });
-
-  return context;
-}
-
 /// 모듈 오류 생성 함수
 NSError *FrameCaptureError(FrameCaptureErrorCode code, NSString *message) {
   return [NSError errorWithDomain:FrameCaptureErrorDomain code:code userInfo:@{NSLocalizedDescriptionKey : message}];
@@ -33,32 +19,6 @@ NSError *FrameCaptureError(FrameCaptureErrorCode code, NSString *message) {
 /// video range 밝기의 0~255 변환 함수
 double FrameCaptureVideoRangeBrightness(double luma) {
   return (luma - FrameCaptureLumaBlack) * FrameCaptureMaxBrightness / FrameCaptureLumaRange;
-}
-
-/// 방향을 바로잡은 이미지 생성 함수
-UIImage *FrameCaptureUprightImage(CVPixelBufferRef pixelBuffer, NSInteger rotation) {
-  CGImagePropertyOrientation orientation = kCGImagePropertyOrientationUp;
-
-  if (rotation == 90) {
-    orientation = kCGImagePropertyOrientationRight;
-  } else if (rotation == 180) {
-    orientation = kCGImagePropertyOrientationDown;
-  } else if (rotation == 270) {
-    orientation = kCGImagePropertyOrientationLeft;
-  }
-
-  CIImage *image = [[CIImage imageWithCVPixelBuffer:pixelBuffer] imageByApplyingCGOrientation:orientation];
-  CGImageRef renderedImage = [FrameCaptureImageContext() createCGImage:image fromRect:image.extent];
-
-  if (renderedImage == NULL) {
-    return nil;
-  }
-
-  UIImage *uprightImage = [UIImage imageWithCGImage:renderedImage];
-
-  CGImageRelease(renderedImage);
-
-  return uprightImage;
 }
 
 /// 검출 모델 생성 함수

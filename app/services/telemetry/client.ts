@@ -53,6 +53,15 @@ Sentry.init({
 			};
 		}
 
+		// 호출 위치가 같은 오류도 코드별 이슈로 분리
+		if (
+			hint.originalException instanceof Error &&
+			'code' in hint.originalException &&
+			typeof hint.originalException.code === 'string'
+		) {
+			return { ...event, fingerprint: ['{{ default }}', hint.originalException.code] };
+		}
+
 		return event;
 	},
 });
@@ -257,23 +266,14 @@ export const reportError = (error: unknown, scope: string, isFatal?: boolean) =>
 		...(currentScreen ? { screen_name: currentScreen } : {}),
 		...(isFatal === undefined ? {} : { is_fatal: String(isFatal) }),
 	};
-	// Crashlytics 값은 다음 보고까지 남으므로 코드가 없으면 비움
+	// 코드가 없으면 이전 오류 코드 삭제
 	const crashlyticsAttributes = { ...attributes, error_code: errorCode ?? '' };
 
 	void sendTelemetrySafely(() =>
 		setAttributes(getCrashlytics(), crashlyticsAttributes).then(() => recordError(getCrashlytics(), reportedError)),
 	);
 
-	Sentry.captureException(
-		reportedError,
-		errorCode
-			? {
-					tags: { ...attributes, error_code: errorCode },
-					// 호출 위치가 같은 오류도 코드별 이슈로 나눔
-					fingerprint: ['{{ default }}', errorCode],
-				}
-			: { tags: attributes },
-	);
+	Sentry.captureException(reportedError, { tags: errorCode ? { ...attributes, error_code: errorCode } : attributes });
 
 	track('app_error', { error_code: reportedError.name, screen_name: currentScreen });
 };
