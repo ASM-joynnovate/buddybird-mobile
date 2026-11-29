@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.23.0](https://github.com/ASM-joynnovate/buddybird-mobile/compare/v2.22.0...v2.23.0) (2026-11-29)
+
+
+### Features
+
+* **app:** mask people in petcam photos and videos before upload [BB-762] ([#357](https://github.com/ASM-joynnovate/buddybird-mobile/issues/357)) ([ba70d38](https://github.com/ASM-joynnovate/buddybird-mobile/commit/ba70d38e41bce12a618580384777797c376f9044))
+* **app:** show pastel buddy icons on home word cards [BB-884] ([#359](https://github.com/ASM-joynnovate/buddybird-mobile/issues/359)) ([62864ad](https://github.com/ASM-joynnovate/buddybird-mobile/commit/62864ade05b11fa677c5193f210c7c8c380fd411))
+* **app:** show the full petcam video and a rotate hint when orientations differ [BB-778] ([#355](https://github.com/ASM-joynnovate/buddybird-mobile/issues/355)) ([b4f2c36](https://github.com/ASM-joynnovate/buddybird-mobile/commit/b4f2c36755095442985b9c7a2e0dfd2348b50231))
+
+
+### Bug Fixes
+
+* **app:** keep tablet layouts in the centered content column [BB-262] ([#352](https://github.com/ASM-joynnovate/buddybird-mobile/issues/352)) ([df17277](https://github.com/ASM-joynnovate/buddybird-mobile/commit/df17277630b4527ca346b065ff8d59754328bea6))
+* **app:** lower the stress care track volume to -50 LUFS [BB-883] ([#360](https://github.com/ASM-joynnovate/buddybird-mobile/issues/360)) ([c10efc7](https://github.com/ASM-joynnovate/buddybird-mobile/commit/c10efc726a471261ad38544b0bc02a9612927344))
+* **app:** open the notification detail for marketing notifications [BB-876] ([#353](https://github.com/ASM-joynnovate/buddybird-mobile/issues/353)) ([c7f248c](https://github.com/ASM-joynnovate/buddybird-mobile/commit/c7f248c37c1079608091cec05a057555890aea12))
+* **app:** stop sending petcam microphone audio until the viewer talks [BB-902] ([#358](https://github.com/ASM-joynnovate/buddybird-mobile/issues/358)) ([87d3c9f](https://github.com/ASM-joynnovate/buddybird-mobile/commit/87d3c9f121cfb7cd48a5237d85cc07cb795474f9))
+
 ## [2.22.0](https://github.com/ASM-joynnovate/buddybird-mobile/compare/v2.21.0...v2.22.0) (2026-11-20)
 
 
