@@ -1,0 +1,187 @@
+import type { Locale } from '@/types/locale';
+
+interface AutoNicknameWords {
+	adjectives: readonly string[];
+	nouns: readonly string[];
+	separator: string;
+	nounFirst: boolean;
+}
+
+export const DEFAULT_PARROT_NICKNAME_SUFFIX = 'Human';
+
+export const PARROT_NICKNAME_SUFFIXES: Partial<Record<Locale, string>> = {
+	'ko-KR': '집사',
+	'ru-RU': ' и я',
+	'es-ES': ' y yo',
+	'ja-JP': 'と私',
+	'zh-Hans': '和我',
+	'zh-Hant': '和我',
+	'vi-VN': ' và mình',
+};
+
+export const DEFAULT_RANDOM_NICKNAME_WORDS: AutoNicknameWords = {
+	adjectives: ['Brave', 'Happy', 'Sparkly', 'Plucky', 'Sweet', 'Sleepy', 'Excited', 'Cozy', 'Smart', 'Cheerful'],
+	nouns: [
+		'Seed',
+		'Parrot',
+		'SunflowerSeed',
+		'Chicken',
+		'Eagle',
+		'Owl',
+		'Cutie',
+		'Walnut',
+		'Peanut',
+		'Chick',
+		'Chirper',
+	],
+	separator: '',
+	nounFirst: false,
+};
+
+export const RANDOM_NICKNAME_WORDS: Partial<Record<Locale, AutoNicknameWords>> = {
+	'ko-KR': {
+		adjectives: [
+			'용감한',
+			'행복한',
+			'반짝이는',
+			'씩씩한',
+			'다정한',
+			'졸린',
+			'신나는',
+			'포근한',
+			'똑똑한',
+			'명랑한',
+		],
+		nouns: ['씨앗', '앵무', '해바라기씨', '닭', '독수리', '부엉이', '귀요미', '호두', '땅콩', '아기새', '짹짹이'],
+		separator: '',
+		nounFirst: false,
+	},
+	'ru-RU': {
+		adjectives: [
+			'Смелый',
+			'Счастливый',
+			'Сияющий',
+			'Бойкий',
+			'Ласковый',
+			'Сонный',
+			'Задорный',
+			'Уютный',
+			'Умный',
+			'Весёлый',
+		],
+		nouns: [
+			'Росток',
+			'Попугай',
+			'Подсолнух',
+			'Петушок',
+			'Орёл',
+			'Филин',
+			'Пупсик',
+			'Орешек',
+			'Арахис',
+			'Птенец',
+			'Щебетун',
+		],
+		separator: ' ',
+		nounFirst: false,
+	},
+	'es-ES': {
+		adjectives: [
+			'valiente',
+			'feliz',
+			'brillante',
+			'enérgico',
+			'cariñoso',
+			'dormilón',
+			'animado',
+			'mimoso',
+			'listo',
+			'risueño',
+		],
+		nouns: [
+			'Brote',
+			'Loro',
+			'Girasol',
+			'Pollo',
+			'Aguilucho',
+			'Búho',
+			'Bombón',
+			'Piñón',
+			'Cacahuete',
+			'Polluelo',
+			'Pajarito',
+		],
+		separator: ' ',
+		nounFirst: true,
+	},
+	'ja-JP': {
+		adjectives: [
+			'勇敢な',
+			'しあわせな',
+			'きらきら',
+			'げんきな',
+			'やさしい',
+			'ねむねむ',
+			'わくわく',
+			'ぽかぽか',
+			'かしこい',
+			'ほがらかな',
+		],
+		nouns: [
+			'タネ',
+			'インコ',
+			'ヒマワリのタネ',
+			'ニワトリ',
+			'ワシ',
+			'ミミズク',
+			'ちびっこ',
+			'クルミ',
+			'ピーナッツ',
+			'ヒナ',
+			'チュンチュン',
+		],
+		separator: '',
+		nounFirst: false,
+	},
+	'zh-Hans': {
+		adjectives: ['勇敢', '幸福', '闪亮', '元气', '温柔', '困困', '开心', '暖暖', '聪明', '活泼'],
+		nouns: ['种子', '鹦鹉', '瓜子', '公鸡', '老鹰', '猫头鹰', '小可爱', '核桃', '花生', '雏鸟', '啾啾'],
+		separator: '',
+		nounFirst: false,
+	},
+	'zh-Hant': {
+		adjectives: ['勇敢', '幸福', '閃亮', '元氣', '溫柔', '睏睏', '開心', '暖暖', '聰明', '活潑'],
+		nouns: ['種子', '鸚鵡', '瓜子', '公雞', '老鷹', '貓頭鷹', '小可愛', '核桃', '花生', '雛鳥', '啾啾'],
+		separator: '',
+		nounFirst: false,
+	},
+	'vi-VN': {
+		adjectives: [
+			'dũng cảm',
+			'hạnh phúc',
+			'lấp lánh',
+			'mạnh mẽ',
+			'dịu dàng',
+			'buồn ngủ',
+			'hào hứng',
+			'ấm áp',
+			'thông minh',
+			'vui tươi',
+		],
+		nouns: [
+			'Hạt giống',
+			'Vẹt',
+			'Hướng dương',
+			'Gà',
+			'Đại bàng',
+			'Cú mèo',
+			'Cục cưng',
+			'Hồ đào',
+			'Đậu phộng',
+			'Chim non',
+			'Chíp chíp',
+		],
+		separator: ' ',
+		nounFirst: true,
+	},
+};
