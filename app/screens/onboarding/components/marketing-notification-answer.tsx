@@ -6,6 +6,7 @@ import { useGetNotificationSettings, useUpdateNotificationSettingItem } from '@/
 
 import { useTranslation } from 'react-i18next';
 
+import useAssignAutoNickname from '@/screens/onboarding/hooks/use-assign-auto-nickname';
 import { reportError } from '@/services/telemetry/client';
 import { trackOnboardingCompleted, trackOnboardingStepCompleted } from '@/services/telemetry/onboarding';
 import { useDeviceSettingsStore } from '@/stores/device-settings';
@@ -29,6 +30,8 @@ const MarketingNotificationAnswer = () => {
 
 	const setOnboardingCompleted = useDeviceSettingsStore((state) => state.setOnboardingCompleted);
 
+	const assignAutoNickname = useAssignAutoNickname();
+
 	const notificationSettingItems = allNotificationSettingItems(notificationSettingsData);
 	const marketingItem = notificationSettingItems.find((settingItem) => settingItem.kind === 'marketing');
 	const marketingNightItem = notificationSettingItems.find((settingItem) => settingItem.kind === 'marketing_night');
@@ -38,6 +41,8 @@ const MarketingNotificationAnswer = () => {
 	const finishOnboarding = () => {
 		trackOnboardingStepCompleted('marketing_notification');
 		trackOnboardingCompleted();
+
+		void assignAutoNickname();
 
 		try {
 			setOnboardingCompleted(true);

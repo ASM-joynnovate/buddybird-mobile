@@ -77,6 +77,8 @@ export const RECOMMENDED_RECORDINGS = 3;
 
 export const NICKNAME_PATTERN = /^[\p{L}\p{N}_ ]{2,20}$/u;
 export const NICKNAME_MAX_LENGTH = 20;
+export const AUTO_NICKNAME_MAX_ATTEMPTS = 5;
+export const AUTO_NICKNAME_NUMBER_MAX = 999;
 export const PARROT_NAME_LIMIT = 20;
 export const PARROT_MAX_AGE_YEARS = 100;
 export const WORD_NAME_LIMIT = 50;
